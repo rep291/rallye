@@ -86,6 +86,20 @@ window.BoardView = function (svg, board) {
     return { g, bob, inner, name, pos: p.pos, target: p.pos, jt: !!p.jail, x: home.x, y: home.y, queue: [], anim: null, fig: null, col: null };
   }
   let raf = null, stepMs = 260;
+  // follow = Ausschnitt um die Figur am Zug, overview = ganzes Brett, verschiebbar
+  let camMode = 'follow';
+  const BW = board.width, BH = board.height;
+  let box = { x: 0, y: 0, w: BW, h: BH };
+  function applyBox(b) { box = b; svg.setAttribute('viewBox', `${b.x} ${b.y} ${b.w} ${b.h}`); }
+  function clampBox(x, y, w, h) {
+    const aspect = BW / BH;
+    w = Math.max(180, Math.min(BW, w));
+    h = w / aspect;
+    if (h > BH) { h = BH; w = h * aspect; }
+    x = Math.max(0, Math.min(BW - w, x));
+    y = Math.max(0, Math.min(BH - h, y));
+    return { x, y, w, h };
+  }
   function setXY(P, x, y, lift, rot) { P.x = x; P.y = y; P.g.setAttribute('transform', `translate(${x.toFixed(2)},${(y - (lift || 0)).toFixed(2)})${rot ? ` rotate(${rot.toFixed(1)})` : ''}`); }
   function tick(now) {
     let busy = false;
@@ -107,6 +121,27 @@ window.BoardView = function (svg, board) {
   function setCounts(c) { if (!c) return; countEls.forEach(t => { const v = String(c[t.dataset.kind] ?? ''); if (t.textContent !== v) t.textContent = v; }); }
   return {
     setCounts,
+    setOverview(on) {
+      camMode = on ? 'overview' : 'follow';
+      if (on) applyBox({ x: 0, y: 0, w: BW, h: BH });
+    },
+    follow(pos) {
+      if (camMode !== 'follow') return;
+      if (pos == null || !F[pos]) { applyBox({ x: 0, y: 0, w: BW, h: BH }); return; }
+      const w = BW * 0.78, h = w * (BH / BW), f = F[pos];
+      applyBox(clampBox(f.x - w / 2, f.y - h / 2, w, h));
+    },
+    pan(dx, dy, rect) {
+      if (camMode !== 'overview' || !rect) return;
+      applyBox(clampBox(box.x - dx / rect.width * box.w, box.y - dy / rect.height * box.h, box.w, box.h));
+    },
+    zoom(factor, px, py, rect) {
+      if (camMode !== 'overview' || !rect || !factor) return;
+      const cx = box.x + (px / rect.width) * box.w, cy = box.y + (py / rect.height) * box.h;
+      const w = box.w / factor, h = box.h / factor;
+      applyBox(clampBox(cx - (px / rect.width) * w, cy - (py / rect.height) * h, w, h));
+    },
+    camMode: () => camMode,
     // lastMove: {playerId, kind:'slide'|'walk', from, to, seq}
     update(players, opts) {
       opts = opts || {}; stepMs = opts.stepMs || stepMs;

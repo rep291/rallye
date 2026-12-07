@@ -52,7 +52,7 @@ function mkPlayer(name, token) {
       { const v = Math.floor(Math.random() * 11) - 5; host.emit('host:judge', v); (stats.bewertungen = stats.bewertungen || {})[v] = (stats.bewertungen[v] || 0) + 1; } stats.hostJudged++; continue;
     }
     if (pd && pd.type === 'question' && pd.resolved && !seenCard.has('r' + S.seq)) { seenCard.add('r' + S.seq); pd.delta > 0 ? stats.right++ : stats.wrong++; if (Math.abs(pd.delta) > 5) throw new Error('Bewertung ausserhalb ±5'); }
-    if (pd && pd.type === 'action' && !seenCard.has('a' + pd.card.id + S.lastRoll.at)) { seenCard.add('a' + pd.card.id + S.lastRoll.at); stats.actions++; (stats.effekte = stats.effekte || {})[pd.card.effectLabel] = ((stats.effekte || {})[pd.card.effectLabel] || 0) + 1; }
+    if (pd && pd.type === 'action' && !seenCard.has('a' + pd.card.id + S.lastRoll.at)) { seenCard.add('a' + pd.card.id + S.lastRoll.at); stats.actions++; (stats.effekte = stats.effekte || {})[pd.card.effectLabel] = ((stats.effekte || {})[pd.card.effectLabel] || 0) + 1; host.emit('host:continueAction'); }
     if (pd && pd.type === 'info' && !pd.sliding && !seenCard.has('i' + S.seq)) { seenCard.add('i' + S.seq); stats[pd.kind] = (stats[pd.kind] || 0) + 1; }
     if (!pd && !S.busy) {
       // Reconnect-Test: nach 10 Wuerfen trennt Ben die Verbindung und kommt mit Token zurueck

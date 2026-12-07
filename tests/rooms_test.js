@@ -33,7 +33,8 @@ async function mkPlayer(code, d) { const c = io(URL, { forceNew: true }); const 
   console.log('3) Einstellungen pro Raum: Pakete, Zeitlimit, Umbenennen');
   B.c.emit('host:settings', { packs: ['recht'], gameTimeMin: 0.05 }); await sleep(150);
   ok(B.S.room.settings.packs.join() === 'recht' && (Ah.S.room.settings.packs || []).length === 0, 'Pakete nur in Raum B');
-  ok(B.S.deckSize.question < 50 && Ah.S.deckSize.question === 50, `Stapel B ${B.S.deckSize.question} Fragen / A ${Ah.S.deckSize.question}`);
+  const allQ = require('../config/cards.json').question.length;
+  ok(B.S.deckSize.question < allQ && Ah.S.deckSize.question === allQ, `Stapel B ${B.S.deckSize.question} Fragen / A ${Ah.S.deckSize.question}`);
   Ah.c.emit('host:rename', { id: dora.id, name: 'Dorothea' }); await sleep(100); ok(Ah.S.players.some(p => p.name === 'Dorothea'), 'Umbenennen');
   console.log('4) Raum B: Zeitlimit-Modus (3 s) + nur Paket "recht"');
   B.c.emit('host:start'); await sleep(150); ok(B.S.phase === 'playing' && Ah.S.phase === 'lobby', 'B läuft, A noch Lobby');
@@ -45,6 +46,7 @@ async function mkPlayer(code, d) { const c = io(URL, { forceNew: true }); const 
     if (pd && pd.card) seenB.add(pd.card.id);
     const pc = cur && (cur.id === xav.id ? xav : yv), other = pc === xav ? yv : xav;
     if (pd && pd.type === 'question' && !pd.resolved) { if (pd.stage === 'personal') pc.c.emit('answer', 0); else if (pd.stage === 'group') other.c.emit('vote', 1); else B.c.emit('host:judge', 1); }
+    else if (pd && pd.type === 'action') B.c.emit('host:continueAction');
     else if (!pd && !s.busy && pc) pc.c.emit('roll');
     await sleep(40);
   }
@@ -70,7 +72,8 @@ async function mkPlayer(code, d) { const c = io(URL, { forceNew: true }); const 
     who.c.emit('roll'); await sleep(60);
     await waitA(s => s.pending || !s.busy);
     const pd = Ah.S.pending;
-    if (pd && pd.type === 'action' && pd.card.id === 'A47') { gotExtra = true; const pid = pd.playerId; await waitA(s => !s.pending && !s.busy, 6000); ok(Ah.S.players[Ah.S.turn].id === pid, 'extraTurn (A47): derselbe Spieler würfelt noch einmal'); break; }
+    if (pd && pd.type === 'action' && pd.card.id === 'A47') { gotExtra = true; const pid = pd.playerId; Ah.c.emit('host:continueAction'); await waitA(s => !s.pending && !s.busy, 6000); ok(Ah.S.players[Ah.S.turn].id === pid, 'extraTurn (A47): derselbe Spieler würfelt noch einmal'); break; }
+    if (pd && pd.type === 'action') Ah.c.emit('host:continueAction');
     if (pd && pd.type === 'question') { const pc = [anna, ben, dora].find(x => x.id === pd.playerId); pc.c.emit('answer', 0); await waitA(s => s.pending && s.pending.stage !== 'personal'); for (const v of [anna, ben, cem, dora]) if (v.id !== pd.playerId) v.c.emit('vote', 2); await waitA(s => s.pending && s.pending.stage === 'reveal'); Ah.c.emit('host:judge', 0); }
     await waitA(s => !s.pending && !s.busy, 6000);
   }
@@ -81,6 +84,7 @@ async function mkPlayer(code, d) { const c = io(URL, { forceNew: true }); const 
   // Team-Frage: Cem (2. Team-Handy) beantwortet, Team-Mitglieder duerfen nicht abstimmen
   let teamQ = false;
   for (let k = 0; k < 60 && !teamQ && Ah.S.phase === 'playing'; k++) {
+    if (Ah.S.pending && Ah.S.pending.type === 'action') { Ah.c.emit('host:continueAction'); await sleep(40); continue; }
     await waitA(s => s.phase !== 'playing' || (s.pending && s.pending.type === 'question' && !s.pending.resolved) || (!s.busy && !s.pending), 8000);
     if (Ah.S.phase !== 'playing') break;
     const pd = Ah.S.pending, cur = Ah.S.players[Ah.S.turn];

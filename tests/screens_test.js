@@ -56,7 +56,7 @@ const ok = (c, m) => { if (!c) throw new Error('Check fehlgeschlagen: ' + m); };
     if (pd && pd.type === 'info' && pd.kind === 'rutsche' && !pd.sliding && !shots.rutsche) { await sleep(300); await host.screenshot({ path: OUT + '13_host_rutsche.png' }); shots.rutsche = true; }
     if (pd && pd.type === 'info' && pd.kind === 'finanzpolizei' && !shots.fp) { await sleep(300); await host.screenshot({ path: OUT + '14_host_finanzpolizei.png' }); shots.fp = true; }
     if (!pd && !S.busy && S.players[S.turn] && S.players[S.turn].jail && !shots.phoneFp) { await sleep(200); await phonesOf(S.players[S.turn].id)[0].screenshot({ path: OUT + '15_handy_finanzpolizei_6.png' }); shots.phoneFp = true; }
-    if (pd && pd.type === 'action' && !shots.action) { await sleep(500); await host.screenshot({ path: OUT + '06_host_aktionskarte.png' }); shots.action = true; }
+    if (pd && pd.type === 'action') { if (!shots.action) { await sleep(500); await host.screenshot({ path: OUT + '06_host_aktionskarte.png' }); shots.action = true; } await host.click('#ov button.weiter').catch(() => {}); await sleep(150); continue; }
     if (pd && pd.type === 'question' && !pd.resolved) {
       const mine = phonesOf(pd.playerId), others = phones.filter(x => !mine.includes(x));
       if (pd.stage === 'personal') {

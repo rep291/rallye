@@ -1,9 +1,9 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>BERUFE-RALLYE – Spielleitung</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/fragekarte.css"></head>
 <body><div class="host" id="hostroot">
- <div class="boardwrap" id="boardwrap"><svg id="board"></svg><canvas id="city3d" class="city" aria-label="3D-Stadt"></canvas><div id="cityhud" class="cityhud" hidden><b id="citytitle">3D-Stadt</b><span id="citysub"></span></div><div id="toast" class="toast"></div><div id="bigdice" class="bigdice"></div></div>
+ <div class="boardwrap" id="boardwrap"><div id="scorebar" class="scorebar" hidden aria-label="Rangliste"></div><svg id="board"></svg><canvas id="city3d" class="city" aria-label="3D-Stadt"></canvas><div id="cityhud" class="cityhud" hidden><b id="citytitle">3D-Stadt</b><span id="citysub"></span></div><button type="button" id="ovback" class="ovback" hidden>← Zurück</button><div id="toast" class="toast"></div><div id="bigdice" class="bigdice"></div></div>
  <div class="side">
-  <div class="hudbuttons"><button type="button" class="ghost sel" id="btn2d">2D</button><button type="button" class="ghost" id="btn3d">3D</button><label class="hint" title="Automatisch startet auf Mittel, ausgelegt für den Kurslaptop am Beamer.">Qualität <select id="qselect" aria-label="Qualität der 3D-Stadt"><option value="auto">Auto</option><option value="niedrig">Niedrig</option><option value="mittel">Mittel</option><option value="hoch">Hoch</option></select></label><span id="fpslabel" class="fps"></span><button class="ghost" id="fsbtn" onclick="toggleFS()" title="Vollbild">⛶ Vollbild</button><button class="ghost" id="mutebtn" onclick="toggleMute()" title="Ton an/aus"></button><button class="ghost" id="menubtn" onclick="toggleMenu()" style="display:none">☰ Menü</button></div>
+  <div class="hudbuttons"><button type="button" class="ghost sel" id="btn2d">2D</button><button type="button" class="ghost" id="btn3d">3D</button><button type="button" class="ghost" id="ovbtn">Gesamtansicht</button><label class="hint" title="Automatisch startet auf Mittel, ausgelegt für den Kurslaptop am Beamer.">Qualität <select id="qselect" aria-label="Qualität der 3D-Stadt"><option value="auto">Auto</option><option value="niedrig">Niedrig</option><option value="mittel">Mittel</option><option value="hoch">Hoch</option></select></label><span id="fpslabel" class="fps"></span><button class="ghost" id="fsbtn" onclick="toggleFS()" title="Vollbild">⛶ Vollbild</button><button class="ghost" id="mutebtn" onclick="toggleMute()" title="Ton an/aus"></button><button class="ghost" id="menubtn" onclick="toggleMenu()" style="display:none">☰ Menü</button></div>
   <div class="join" id="join"><div class="hint" id="joinhint">Mit dem Handy beitreten (gleiches WLAN):</div><img id="qr" alt="QR-Code"><div class="url" id="url"></div><div class="hint" id="alt"></div></div>
   <div class="hint cardcount" id="cardcount" style="font-size:12px"></div><div class="roomcode" id="roomcode"></div>
   <div id="phase" class="phase" style="font-size:20px;font-weight:700"></div>
@@ -51,7 +51,7 @@ function setMode(next, note) {
   $('btn3d').classList.toggle('sel', next === '3d');
   $('cityhud').hidden = next !== '3d';
   $('fpslabel').style.display = next === '3d' ? '' : 'none';
-  if (next === '3d' && city) { city.start(); if (S) city.update(S); }
+  if (next === '3d' && city) { city.start(); if (city.setOverview) city.setOverview(overviewOn); if (S) city.update(S); }
   else if (city) city.stop();
   let box = $('citynote');
   if (!box) { box = document.createElement('div'); box.id = 'citynote'; box.className = 'citynote'; $('phase').before(box); }
@@ -61,6 +61,53 @@ function setMode(next, note) {
 }
 $('btn2d').onclick = () => setMode('2d');
 $('btn3d').onclick = () => setMode('3d');
+let overviewOn = false;
+function setOverview(on) {
+  overviewOn = !!on;
+  document.body.classList.toggle('overview', overviewOn);
+  $('ovbtn').textContent = overviewOn ? '← Zurück' : 'Gesamtansicht';
+  $('ovback').hidden = !overviewOn;
+  if (city && city.setOverview) city.setOverview(overviewOn);
+  if (view && view.setOverview) view.setOverview(overviewOn);
+  if (S) render(S);
+}
+$('ovbtn').onclick = () => setOverview(!overviewOn);
+$('ovback').onclick = () => setOverview(false);
+(function bindBoardPan() {
+  const el = $('boardwrap');
+  const pts = new Map();
+  let drag = null, pinch = 0;
+  el.addEventListener('pointerdown', e => {
+    if (!overviewOn || document.body.classList.contains('mode-3d') || e.target.closest('button,a,input,select,.scorebar')) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  el.addEventListener('pointermove', e => {
+    if (!overviewOn || document.body.classList.contains('mode-3d') || !pts.has(e.pointerId) || !view) return;
+    const prev = pts.get(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const rect = el.getBoundingClientRect();
+    if (pts.size >= 2) {
+      const arr = [...pts.values()];
+      const d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) || 1;
+      if (pinch) view.zoom(d / pinch, (arr[0].x + arr[1].x) / 2 - rect.left, (arr[0].y + arr[1].y) / 2 - rect.top, rect);
+      pinch = d; drag = null; return;
+    }
+    if (!drag || e.pointerId !== drag.id) return;
+    view.pan(e.clientX - drag.x, e.clientY - drag.y, rect);
+    drag.x = e.clientX; drag.y = e.clientY;
+  });
+  const end = e => { pts.delete(e.pointerId); if (drag && e.pointerId === drag.id) drag = null; if (pts.size < 2) pinch = 0; };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('wheel', e => {
+    if (!overviewOn || document.body.classList.contains('mode-3d') || !view || e.target.closest('.scorebar')) return;
+    e.preventDefault();
+    const r = el.getBoundingClientRect();
+    view.zoom(Math.exp(-e.deltaY * 0.0011), e.clientX - r.left, e.clientY - r.top, r);
+  }, { passive: false });
+})();
 $('qselect').onchange = () => { localStorage.setItem('br-qualitaet', $('qselect').value); if (city) city.setQuality($('qselect').value); };
 function joinInfo() { if (!roomCode) return; fetch('/api/join-info?r=' + roomCode).then(r => r.json()).then(j => { $('qr').src = j.qr; $('url').textContent = j.url; $('roomcode').innerHTML = '<small>RAUM</small> ' + roomCode; if (j.online) $('joinhint').textContent = 'Mit dem Handy beitreten (Internet):'; $('alt').textContent = j.alternatives.length ? 'Falls nicht erreichbar: ' + j.alternatives.join(', ') : ''; }); }
 function openRoom() { if (opening) return; opening = true; sock.emit('host:open', { token: localStorage.getItem(HOST_KEY) }, r => { opening = false; if (!r.ok) { $('pinerr').textContent = r.error; return; } localStorage.setItem(HOST_KEY, r.token); roomCode = r.code; joinInfo(); }); }
@@ -70,7 +117,7 @@ sock.on('hostError', m => alert(m));
 let hostOk = false, menuOpen = false;
 function sendPin(p) { const pin = p || $('pin').value.trim(); if (!pin) return; sock.emit('host:auth', pin, r => { if (r.ok) { sessionStorage.setItem('hostPin', pin); $('pin').value = ''; $('pinerr').textContent = ''; } else { sessionStorage.removeItem('hostPin'); $('pinerr').textContent = r.error; } }); }
 sock.on('hostAuth', a => { hostOk = !a.required; $('pinov').classList.toggle('show', a.required); if (a.required) { const sp = sessionStorage.getItem('hostPin'); if (sp) sendPin(sp); else setTimeout(() => $('pin').focus(), 50); } else openRoom(); });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && $('pinov').classList.contains('show')) sendPin(); if (e.key === 'Escape') { if ($('settingsov').classList.contains('show')) closeSettings(); else if (menuOpen) toggleMenu(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && $('pinov').classList.contains('show')) sendPin(); if (e.key === 'Escape') { if ($('settingsov').classList.contains('show')) closeSettings(); else if (menuOpen) toggleMenu(); else if (overviewOn) setOverview(false); } });
 function toggleFS() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
 document.addEventListener('fullscreenchange', () => { $('fsbtn').textContent = document.fullscreenElement ? '⛶ Fenster' : '⛶ Vollbild'; });
 function toggleMute() { Effekte.toggle(); updMute(); }
@@ -117,7 +164,7 @@ function render(s) {
   if (view && view.setCounts) view.setCounts(s.deckSize);
   $('cardcount').textContent = 'Kartensatz: ' + (s.cardCount ? s.cardCount.action + ' Aktion · ' + s.cardCount.question + ' Fragen' : '');
   const cur = s.players[s.turn], playing = s.phase === 'playing';
-  try { view.update(s.players, { stepMs: s.stepMs || board.rules.stepMs, activeId: playing && cur ? cur.id : null, lastMove: s.lastMove, onSlide: () => Effekte.play('rutsche'), onHop: () => Effekte.play('figur_hopp'), onArrest: () => { Effekte.play('handschellen_klick'); setTimeout(() => Effekte.play('gefaengnis_tuer_zu'), 700); }, onRelease: () => Effekte.play('gefaengnis_tuer_auf') }); } catch (err) { console.error(err); }
+  try { view.update(s.players, { stepMs: s.stepMs || board.rules.stepMs, activeId: playing && cur ? cur.id : null, lastMove: s.lastMove, onSlide: () => Effekte.play('rutsche'), onHop: () => Effekte.play('figur_hopp'), onArrest: () => { Effekte.play('handschellen_klick'); setTimeout(() => Effekte.play('gefaengnis_tuer_zu'), 700); }, onRelease: () => Effekte.play('gefaengnis_tuer_auf') }); if (!overviewOn && view.follow) view.follow(playing && cur ? cur.pos : null); } catch (err) { console.error(err); }
   if (city) city.update(s);
   const compact = s.phase !== 'lobby'; $('hostroot').classList.toggle('compact', compact); $('menubtn').style.display = compact ? '' : 'none';
   if (!compact && menuOpen) toggleMenu();
@@ -126,6 +173,9 @@ function render(s) {
   $('join').style.display = playing ? 'none' : '';
   $('dice').innerHTML = s.lastRoll && playing ? `${Effekte.dice(s.lastRoll.value)}<span class="value">Letzter Wurf: ${s.lastRoll.value}</span>` : '';
   $('plist').innerHTML = s.players.map((p, i) => `<li class="${playing && i === s.turn ? 'cur' : ''} ${p.connected ? '' : 'off'}">${Figuren.icon(p.figure, p.color, 22)}${esc(p.name)}${p.isTeam ? ` <small title="${esc(p.members.map(m => m.name).join(', '))}">👥 ${p.members.length}</small>` : ''}${p.skip ? ' ⏸' : ''}${p.jail ? ' 🚓' : ''}${p.connected ? '' : ' 📵'}<button class="x rename" title="Umbenennen" onclick="renamePlayer('${p.id}')">✎</button><span class="pos">${fieldLabel(p.pos, s)}</span><button class="x" onclick="if(confirm('Entfernen?'))emit('host:kick','${p.id}')">✕</button></li>`).join('');
+  const bar = $('scorebar'), ranks = s.ranking || [];
+  bar.hidden = !ranks.length;
+  bar.innerHTML = ranks.length ? `<span class="scorelabel">Rangliste</span>` + ranks.map(r => { const p = s.players.find(x => x.id === r.id) || r; const on = playing && cur && cur.id === r.id; return `<span class="sc ${on ? 'cur' : ''} ${p.connected === false ? 'off' : ''}"><b class="rk">${r.place}.</b>${Figuren.icon(p.figure, p.color, 18)}<span class="rn">${esc(r.name)}</span><span class="rf">${fieldLabel(r.pos, s)}</span></span>`; }).join('') : '';
   let c = '';
   if (s.phase === 'lobby') c += `<button class="ok" ${s.players.length < board.rules.minPlayers ? 'disabled' : ''} onclick="emit('host:start')">▶ Spiel starten</button>`;
   if (playing) c += `<button class="ghost" onclick="emit('host:pause',${!s.paused})">${s.paused ? '▶ Fortsetzen' : '⏸ Pause'}</button><button class="ghost" onclick="emit('host:rollFor')" ${s.pending || s.busy || s.paused ? 'disabled' : ''}>🎲 Für ${esc(cur && cur.name)} würfeln</button><button class="ghost" onclick="emit('host:skipTurn')">⏭ Zug überspringen</button>`;
@@ -175,7 +225,7 @@ function renderOverlay(s) {
   const k = pd.type + pd.card.id + pd.playerId + (pd.answer ?? '') + (pd.stage || '') + (pd.groupVoted || 0) + (pd.resolved ? 'r' + pd.delta : '') + (s.paused ? 'pause' : ''); if (k === ovKey) return; ovKey = k;
   ov.classList.add('show'); card.classList.add('qcard');
   if (pd.type === 'action') {
-    card.innerHTML = `<div class="who" style="margin:0 0 10px">${Figuren.icon(p.figure, p.color, 30)} Aktionskarte für <b>${esc(p.name)}</b></div><div class="fkwrap">${Fragekarte.htmlAction(pd.card)}</div>`;
+    card.innerHTML = `<div class="who" style="margin:0 0 10px">${Figuren.icon(p.figure, p.color, 30)} Aktionskarte für <b>${esc(p.name)}</b></div><div class="fkwrap">${Fragekarte.htmlAction(pd.card)}</div><button class="ok weiter" onclick="emit('host:continueAction')">Weiter</button><div class="weiterhint">Weiter dürfen die Spielleitung und ${esc(p.name)} drücken. Fällt die Verbindung aus, geht es mit diesem Knopf weiter.</div>`;
     scaleCard(card);
   } else {
     const L = i => String.fromCharCode(97 + i) + ')';
@@ -218,5 +268,5 @@ function refreshRooms() { sock.emit('host:rooms', list => { if (!$('roomslist'))
 setInterval(() => { if (!S) return; const d = S.turnDeadline, t = $('countdown'); const g = S.gameDeadline ? S.gameDeadline - Date.now() : S.gameRemaining; const mm = ms => { const x = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
   if (t) t.innerHTML = (S.phase === 'playing' && g ? `<div class="gametime">⏳ ${mm(g)}</div>` : '') + (d && !S.paused && !S.busy ? '⏱ Zug: ' + Math.max(0, Math.ceil((d - Date.now()) / 1000)) + ' s' : ''); }, 500);
 // Tastatur: F = Vollbild, M = Ton an/aus (Esc schliesst das Menue, siehe oben)
-document.addEventListener('keydown', e => { if (e.target.closest('input,textarea')) return; if (e.key === 'f' || e.key === 'F') $('fsbtn').click(); if (e.key === 'm' || e.key === 'M') $('mutebtn').click(); });
+document.addEventListener('keydown', e => { if (e.target.closest('input,textarea,select')) return; if (e.key === 'f' || e.key === 'F') $('fsbtn').click(); if (e.key === 'm' || e.key === 'M') $('mutebtn').click(); if (e.key === 'g' || e.key === 'G') setOverview(!overviewOn); });
 </script></body></html>

@@ -3,6 +3,7 @@ const path = require('path'), fs = require('fs'), os = require('os'), http = req
 const express = require('express');
 const { Server } = require('socket.io');
 const QRCode = require('qrcode');
+const { rangliste, darfWeiter } = require('./lib/spielhilfe');
 
 const BASE = process.pkg ? path.dirname(process.execPath) : __dirname;
 const PORT = +(process.env.PORT || 3000);
@@ -100,12 +101,12 @@ function publicState(viewer) {
     packs: cards.packs || [], history: G.history || [], gameDeadline: G.gameDeadline || null, gameRemaining: G.gameRemaining || 0,
     room: ROOM ? { code: ROOM.code, settings: ROOM.settings } : null, paused: !!G.paused, turnDeadline: G.turnDeadline || null, judgeRange: r.judgeRange, quickRight: r.quickRight, quickWrong: r.quickWrong,
     cardCount: { action: (cards.action || []).length, question: (cards.question || []).length }, deckSize: { action: r.decks && r.decks.action === false ? 0 : deckCards('action').length, question: r.decks && r.decks.question === false ? 0 : deckCards('question').length }, decksOn: r.decks,
-    phase: G.phase, turn: G.turn, seq: G.seq, stepMs: r.stepMs, lastRoll: G.lastRoll, winner: G.winner, log: G.log.slice(0, 8), busy: G.busy,
+    phase: G.phase, turn: G.turn, seq: G.seq, stepMs: r.stepMs, lastRoll: G.lastRoll, winner: G.winner, log: G.log.slice(0, 8), busy: G.busy, ranking: rangliste(G.players),
     teams: r.teams && r.teams.enabled ? r.teams.list : null, questionMode: r.questionMode,
     lastMove: G.lastMove || null, players: G.players.map(p => ({ id: p.id, name: p.name, color: p.color, figure: p.figure, team: p.team, isTeam: !!p.isTeam, members: (p.members || []).map(m => ({ name: m.name, connected: m.connected })), pos: p.pos, skip: p.skip, jail: !!p.jail, again: !!p.again, connected: p.connected })), need: (r.finanzpolizei || {}).need || 6, finishExact: !!r.finishExact, last: LAST(),
     pending: G.pending && {
       type: G.pending.type, playerId: G.pending.playerId, resolved: G.pending.resolved, result: G.pending.result, delta: G.pending.delta, answer: G.pending.type === 'question' && G.pending.stage !== 'reveal' && !G.pending.resolved && !isActive ? null : G.pending.answer, answerLocked: G.pending.stage && G.pending.stage !== 'personal', stage: G.pending.stage, vote: voter && G.pending.votes ? (G.pending.votes[voter] ?? null) : null, canVote: !!(voter && G.pending.eligible && G.pending.eligible.includes(voter)), groupTotal: G.pending.eligible ? G.pending.eligible.length : 0, groupVoted: G.pending.votes ? Object.keys(G.pending.votes).length : 0, groupCounts: G.pending.stage === 'reveal' || G.pending.resolved ? voteCounts(G.pending) : null, deadline: G.pending.deadline,
-      kind: G.pending.kind, text: G.pending.text,
+      kind: G.pending.kind, text: G.pending.text, canContinue: G.pending.type === 'action' && darfWeiter({ host: !!(viewer && ROOM && viewer.data.hostRoom === ROOM.code), amZug: !!isActive, paused: !!G.paused }),
       card: G.pending.type === 'info' ? null : G.pending.type === 'question'
         ? { id: G.pending.card.id, title: G.pending.card.title, question: G.pending.card.question, answers: G.pending.card.answers, correct: G.pending.resolved && Number.isInteger(G.pending.card.correct) ? G.pending.card.correct : null, hostDecides: !Number.isInteger(G.pending.card.correct) || R().questionMode !== 'auto', nr: G.pending.card.nr, onCorrect: effectText(G.pending.card.onCorrect), onWrong: effectText(G.pending.card.onWrong) }
         : { id: G.pending.card.id, nr: G.pending.card.nr, title: G.pending.card.title, text: G.pending.card.text, effectLabel: G.pending.card.effectLabel || effectText(G.pending.card.effect), effect: effectText(G.pending.card.effect) }
@@ -214,6 +215,22 @@ function endTurn() {
   }
   armTurnTimer(); broadcast();
 }
+// Aktionskarte bleibt offen, bis die Spielleitung oder die Person am Zug auf Weiter drückt.
+function continueAction() {
+  const pd = G.pending;
+  if (!pd || pd.type !== 'action' || pd.closing) return false;
+  pd.closing = true;
+  const card = pd.card, depth = pd.depth || 0;
+  const p = G.players.find(x => x.id === pd.playerId);
+  if (!p) { G.pending = null; endTurn(); return true; }
+  const from = p.pos;
+  applyEffect(p, card.effect);
+  G.pending = null;
+  if (G.overshoot && G.overshoot.playerId === p.id) { log(`🎯 ${p.name}: ${card.effectLabel || 'Karte'} – zu weit fürs ZIEL (${needTxt(G.overshoot.need)} nötig), bleibt stehen.`); G.overshoot = null; }
+  if (p.pos !== from) { G.lastMove = { playerId: p.id, kind: 'walk', from, to: p.pos, seq: G.seq + 1 }; log(`${p.name} → ${fname(p.pos)}.`); broadcast(); later(animMs(from, p.pos), () => landed(p, true, depth + 1)); }
+  else endTurn();
+  return true;
+}
 // Kurzer Hinweis (Rutsche, Finanzpolizei) am Beamer und Handy, danach weiter mit fn
 function info(p, kind, text, fn) {
   const pd = { type: 'info', kind, playerId: p.id, text }; G.pending = pd; broadcast();
@@ -243,13 +260,7 @@ function landed(p, fromCard, depth) {
   if (f.type === 'aktion' && card0) {
     const card = card0;
     (G.history || (G.history = [])).push({ type: 'action', player: p.name, playerId: p.id, cardId: card.id, nr: card.nr, text: card.text, effect: card.effectLabel || effectText(card.effect), at: Date.now() });
-    G.pending = { type: 'action', playerId: p.id, card }; log(`${p.name} zieht ${card.title}: ${card.effectLabel || ''}`); broadcast();
-    later(r.cardDisplayMs, () => {
-      if (!G.pending || G.pending.card !== card) return;
-      const from = p.pos; applyEffect(p, card.effect); G.pending = null;
-      if (G.overshoot && G.overshoot.playerId === p.id) { log(`🎯 ${p.name}: ${card.effectLabel || 'Karte'} – zu weit fürs ZIEL (${needTxt(G.overshoot.need)} nötig), bleibt stehen.`); G.overshoot = null; }
-      if (p.pos !== from) { G.lastMove = { playerId: p.id, kind: 'walk', from, to: p.pos, seq: G.seq + 1 }; log(`${p.name} → ${fname(p.pos)}.`); broadcast(); later(animMs(from, p.pos), () => landed(p, true, depth + 1)); } else endTurn();
-    });
+    G.pending = { type: 'action', playerId: p.id, card, depth: depth || 0 }; log(`${p.name} zieht ${card.title}: ${card.effectLabel || ''}`); broadcast();
   } else if (f.type === 'frage' && card0) {
     const card = card0;
     G.pending = { type: 'question', playerId: p.id, card, answer: null, stage: 'personal', votes: {}, eligible: [], resolved: false, deadline: r.questionTimeSec ? Date.now() + r.questionTimeSec * 1000 : null };
@@ -434,6 +445,7 @@ io.on('connection', sock => {
   sock.on('setColor', P(c => { const p = me(); if (p && PALETTE.includes(c) && !G.players.some(x => x.color === c)) { p.color = c; broadcast(); } }));
   sock.on('setTeam', P(t => { const p = me(), r = R(); if (p && r.teams.enabled && r.teams.list.some(x => x.name === t)) { p.team = t; broadcast(); } }));
   sock.on('roll', P(() => { const p = me(); if (p) doRoll(p); }));
+  sock.on('action:continue', P(() => { const p = me(), pd = G.pending; if (!darfWeiter({ host: false, amZug: !!(p && pd && pd.playerId === p.id), paused: !!G.paused })) return; continueAction(); }));
   sock.on('answer', P(i => {
     const p = me(), pd = G.pending; if (!p || !pd || pd.type !== 'question' || pd.playerId !== p.id || pd.resolved || pd.stage !== 'personal' || G.paused) return;
     commitAnswer(i);
@@ -479,6 +491,7 @@ io.on('connection', sock => {
   H('host:start', () => { if (G.phase === 'lobby' && G.players.length >= R().minPlayers) { G.decks = { action: shuffle(deckCards('action')), question: shuffle(deckCards('question')) }; G.phase = 'playing'; G.turn = 0; if (R().gameTimeMin) { G.gameRemaining = R().gameTimeMin * 60000; G.gameDeadline = Date.now() + G.gameRemaining; armGameTimer(ROOM); } log('Spiel gestartet!'); armTurnTimer(); broadcast(); } });
   H('host:revealVotes', () => revealVotes());
   H('host:judge', v => judge(typeof v === 'boolean' ? v : +v));
+  H('host:continueAction', () => continueAction());
   H('host:rollFor', () => { const p = cur(); if (p) doRoll(p); });
   H('host:skipTurn', () => { if (G.phase === 'playing' && G.players.length) { log(`${cur().name} wurde übersprungen.`); endTurn(); } });
   H('host:pause', on => { if (G.phase !== 'playing') return; if (G.paused === !!on) return; G.paused = !!on; log(G.paused ? '⏸ Spiel pausiert.' : '▶ Spiel geht weiter.'); if (G.paused) { G.turnDeadline = null; if (G.gameDeadline) { G.gameRemaining = Math.max(0, G.gameDeadline - Date.now()); G.gameDeadline = null; } } else { if (G.gameRemaining) { G.gameDeadline = Date.now() + G.gameRemaining; armGameTimer(ROOM); } if (!G.pending && !G.busy) armTurnTimer(); } broadcast(); });
