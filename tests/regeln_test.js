@@ -17,7 +17,7 @@ const H = { S: null };
   const A = await mk('Anna'), B = await mk('Ben');
   h.emit('host:start'); await sleep(150);
   const me = id => H.S.players.find(p => p.id === id);
-  const idle = async (ms = 5000) => { const t = Date.now(); while (!(H.S.phase !== 'playing' || (!H.S.pending && !H.S.busy))) { if (Date.now() - t > ms) throw new Error('Timeout'); await sleep(20); } };
+  const idle = async (ms = 5000) => { const t = Date.now(); while (!(H.S.phase !== 'playing' || (!H.S.pending && !H.S.busy))) { if (H.S.pending && H.S.pending.type === 'action') h.emit('host:continueAction'); if (Date.now() - t > ms) throw new Error('Timeout'); await sleep(20); } };
   const turnTo = async P => { await idle(); if (H.S.players[H.S.turn].id !== P.id) { h.emit('host:skipTurn'); await sleep(80); await idle(); } ok(H.S.players[H.S.turn].id === P.id, 'Zug bei ' + me(P.id).name); };
   const roll = async (P, ...dice) => { h.emit('test:dice', dice); await sleep(40); P.c.emit('roll'); await sleep(60); };
   ok(H.S.finishExact === true && H.S.room.settings.finishExact == null, 'Einstellung „exakte Zahl“ ist standardmäßig an');

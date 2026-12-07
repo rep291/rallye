@@ -10,7 +10,7 @@ const conn = () => new Promise(r => { const c = io(URL, { reconnection: false })
   const h = await conn(); let S = h.S; h.on('state', s => S = s); const op = await new Promise(r => h.emit('host:open', {}, r)); const code = op.code;
   for (const n of ['Anna', 'Ben', 'Cem']) { const c = await conn(); toks.push(await new Promise(r => c.emit('join', { name: n, room: code }, a => r(a.token)))); }
   await sleep(200); h.emit('host:start'); await sleep(300);
-  for (let k = 0; k < 6; k++) { const c = await conn(); await new Promise(r => c.emit('join', { token: toks[S.turn], room: code }, r)); c.emit('roll'); await sleep(600); if (S.pending && S.pending.type === 'question') { c.emit('answer', 0); await sleep(150); h.emit('host:revealVotes'); await sleep(150); h.emit('host:judge', 2); } await sleep(300); c.close(); }
+  for (let k = 0; k < 6; k++) { const c = await conn(); await new Promise(r => c.emit('join', { token: toks[S.turn], room: code }, r)); c.emit('roll'); await sleep(600); if (S.pending && S.pending.type === 'action') h.emit('host:continueAction'); if (S.pending && S.pending.type === 'question') { c.emit('answer', 0); await sleep(150); h.emit('host:revealVotes'); await sleep(150); h.emit('host:judge', 2); } await sleep(300); c.close(); }
   console.log('gespielt');await sleep(800); const before = JSON.stringify(S.players.map(p => [p.name, p.pos, p.figure]));
   srv.kill(); await sleep(500);
   srv = await start(); console.log('neu gestartet'); const h2 = await conn(); const op2 = await new Promise(r => h2.emit('host:open', { token: op.token }, r)); await sleep(500); const S2 = h2.S; if (op2.code !== code || !op2.resumed) { console.log('Raum nicht wiederhergestellt', op2); process.exit(1); }

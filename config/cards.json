@@ -1,5 +1,5 @@
 {
- "_hinweis": "Fragekarten 1-14 und Aktionskarten 1-27: Originaltexte (wortgleich). Fragekarten 15-50 und Aktionskarten 28-50: neue Entwürfe (15-20/28-40 überarbeitet). Aktionskarte: text + effectLabel (Text auf der Karte) + effect (Spiellogik). correct:null bei Fragen = Spielleitung entscheidet. Effekt-Typen: move (steps +/-), moveTo (field), skip (turns), extraTurn, toStart, none. Kartenpakete: packs + tags je Karte (Host-Auswahl vor Rundenbeginn; ohne Auswahl alle Karten).",
+ "_hinweis": "Fragekarten 1-14 und Aktionskarten 1-27: Originaltexte (wortgleich). Fragekarten 15-50 und Aktionskarten 28-50: neue Entwürfe (15-20/28-40 überarbeitet). Aktionskarte: text + effectLabel (Text auf der Karte) + effect (Spiellogik). correct:null bei Fragen = Spielleitung entscheidet. Effekt-Typen: move (steps +/-), moveTo (field), skip (turns), extraTurn, toStart, none. Kartenpakete: packs + tags je Karte (Host-Auswahl vor Rundenbeginn; ohne Auswahl alle Karten). Paket finanzen (Geld & Finanzen): Fragekarten 51-63 und Aktionskarten 51-63, ohne Beträge, die veralten.",
  "packs": [
   {
    "id": "ausbildung",
@@ -24,6 +24,10 @@
   {
    "id": "familie",
    "name": "Familie & Leben"
+  },
+  {
+   "id": "finanzen",
+   "name": "Geld & Finanzen"
   }
  ],
  "question": [
@@ -1238,6 +1242,305 @@
    "tags": [
     "recht"
    ]
+  },
+  {
+   "id": "F51",
+   "nr": 51,
+   "title": "Fragekarte 51",
+   "question": "Auf deinem Lohnzettel stehen Brutto und Netto.\nWas stimmt?",
+   "answers": [
+    "Netto ist immer höher als Brutto.",
+    "Brutto ist der Lohn vor Abzügen, Netto ist der Betrag, der ausgezahlt wird.",
+    "Brutto ist nur ein Spitzname für das Trinkgeld."
+   ],
+   "correct": null,
+   "source": "neu (Entwurf)",
+   "onCorrect": {
+    "type": "move",
+    "steps": 2
+   },
+   "onWrong": {
+    "type": "none"
+   },
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "F52",
+   "nr": 52,
+   "title": "Fragekarte 52",
+   "question": "Du bist angestellt. Wer führt Lohnsteuer und Sozialversicherung normalerweise ab?",
+   "answers": [
+    "Du überweist beides selbst am Monatsende ans Finanzamt.",
+    "Der Betrieb behält die Dienstnehmeranteile ein und führt sie ab. Die genauen Beträge stehen auf dem Lohnzettel.",
+    "Das zahlt die Arbeiterkammer für dich."
+   ],
+   "correct": null,
+   "source": "neu (Entwurf)",
+   "onCorrect": {
+    "type": "move",
+    "steps": 2
+   },
+   "onWrong": {
+    "type": "none"
+   },
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "F53",
+   "nr": 53,
+   "title": "Fragekarte 53",
+   "question": "Ein Kollege sagt: „Sozialversicherung ist freiwillig, die kannst du am Lohnzettel streichen.“\nWas antwortest du?",
+   "answers": [
+    "Stimmt, dann bleibt mehr Netto.",
+    "Für Arbeitnehmerinnen und Arbeitnehmer ist die Sozialversicherung Pflicht. Sie sichert unter anderem Krankheit, Pension und Arbeitslosigkeit ab.",
+    "Nur Lehrlinge müssen einzahlen, alle anderen nicht."
+   ],
+   "correct": null,
+   "source": "neu (Entwurf)",
+   "onCorrect": {
+    "type": "move",
+    "steps": 2
+   },
+   "onWrong": {
+    "type": "none"
+   },
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "F54",
+   "nr": 54,
+   "title": "Fragekarte 54",
+   "question": "Dein erster Lohn soll überwiesen werden. Was ist ein guter erster Schritt?",
+   "answers": [
+    "Du lässt das Geld auf das Konto einer Freundin legen, das geht schneller.",
+    "Du eröffnest ein Girokonto auf deinen Namen und gibst nur diese Kontodaten der Lohnverrechnung.",
+    "Du verlangst den Lohn immer bar, ohne Beleg."
+   ],
+   "correct": null,
+   "source": "neu (Entwurf)",
+   "onCorrect": {
+    "type": "move",
+    "steps": 2
+   },
+   "onWrong": {
+    "type": "none"
+   },
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "F55",
+   "nr": 55,
+   "title": "Fragekarte 55",
+   "question": "Am Monatsanfang ist das Konto voll, am Ende leer. Was hilft dir als Erstes?",
+   "answers": [
+    "Du schreibst ein einfaches Budget: Fixkosten zuerst, danach das, was übrig ist.",
+    "Du nimmst sofort einen Kredit auf, damit das Konto wieder voll aussieht.",
+    "Du schaust den Kontostand gar nicht mehr an."
+   ],
+   "correct": null,
+   "source": "neu (Entwurf)",
+   "onCorrect": {
+    "type": "move",
+    "steps": 2
+   },
+   "onWrong": {
+    "type": "none"
+   },
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "F56",
+   "nr": 56,
+   "title": "Fragekarte 56",
+   "question": "Ein Geschäft bietet dir einen Ratenkauf an. Worauf achtest du, bevor du unterschreibst?",
+   "answers": [
+    "Nur auf die kleine Monatsrate. Die Summe ist egal.",
+    "Auf den effektiven Jahreszins und darauf, wie viel du insgesamt zurückzahlst. Eine Rate allein zeigt die Kosten nicht.",
+    "Darauf, ob die Farbe des Vertrags schön ist."
+   ],
+   "correct": null,
+   "source": "neu (Entwurf)",
+   "onCorrect": {
+    "type": "move",
+    "steps": 2
+   },
+   "onWrong": {
+    "type": "none"
+   },
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "F57",
+   "nr": 57,
+   "title": "Fragekarte 57",
+   "question": "Die Mahnungen stapeln sich und du kommst mit den Raten nicht mehr nach.\nWohin kannst du dich in Österreich vertraulich wenden?",
+   "answers": [
+    "An eine staatlich anerkannte Schuldenberatung. Die Beratung ist für ratsuchende Menschen kostenlos.",
+    "An niemanden. Schulden muss man allein ausbaden.",
+    "Du nimmst einen neuen Kredit auf, um die Mahnungen zu verstecken."
+   ],
+   "correct": null,
+   "source": "neu (Entwurf)",
+   "onCorrect": {
+    "type": "move",
+    "steps": 2
+   },
+   "onWrong": {
+    "type": "none"
+   },
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "F58",
+   "nr": 58,
+   "title": "Fragekarte 58",
+   "question": "Du willst ein kleines Polster für eine kaputte Waschmaschine oder eine Kaution.\nWas ist ein robuster Anfang?",
+   "answers": [
+    "Du legst direkt nach dem Gehaltseingang einen kleinen Betrag zur Seite, bevor du den Rest ausgibst.",
+    "Du wartest, ob am Monatsende etwas übrig bleibt, und sparst nur dann.",
+    "Du leihst dir das Polster und zahlst es irgendwann zurück."
+   ],
+   "correct": null,
+   "source": "neu (Entwurf)",
+   "onCorrect": {
+    "type": "move",
+    "steps": 2
+   },
+   "onWrong": {
+    "type": "none"
+   },
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "F59",
+   "nr": 59,
+   "title": "Fragekarte 59",
+   "question": "Welche Aussage zu Versicherungen passt für den Start ins Arbeitsleben?",
+   "answers": [
+    "Jede Versicherung ist gesetzlich Pflicht, sonst gibt es keinen Lohn.",
+    "Die Kfz-Haftpflicht ist für ein angemeldetes Auto Pflicht. Eine Haushaltsversicherung ist nicht allgemein gesetzlich vorgeschrieben, Vermieter verlangen sie aber oft. Lies, was abgedeckt ist.",
+    "Versicherungen lohnen sich nie, also kündigst du alles ungeprüft."
+   ],
+   "correct": null,
+   "source": "neu (Entwurf)",
+   "onCorrect": {
+    "type": "move",
+    "steps": 2
+   },
+   "onWrong": {
+    "type": "none"
+   },
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "F60",
+   "nr": 60,
+   "title": "Fragekarte 60",
+   "question": "Dein Lohnzettel kommt dir zu niedrig vor.\nWen kannst du als Arbeitnehmerin oder Arbeitnehmer fragen?",
+   "answers": [
+    "Niemanden. Den Zettel darf nur die Chefin lesen.",
+    "Zuerst die Lohnverrechnung. Wenn es unklar bleibt: die Arbeiterkammer. Die meisten Arbeitnehmerinnen, Arbeitnehmer und Lehrlinge sind Mitglieder, die Beratung ist für Mitglieder kostenlos.",
+    "Du postest den ganzen Lohnzettel mit deiner Adresse öffentlich."
+   ],
+   "correct": null,
+   "source": "neu (Entwurf)",
+   "onCorrect": {
+    "type": "move",
+    "steps": 2
+   },
+   "onWrong": {
+    "type": "none"
+   },
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "F61",
+   "nr": 61,
+   "title": "Fragekarte 61",
+   "question": "Eine Freundin rechnet fest mit einem 13. und 14. Gehalt.\nWas ist daran richtig?",
+   "answers": [
+    "Jede Arbeit in Österreich zahlt automatisch zwei volle Extra-Monatsgehälter, egal was im Vertrag steht.",
+    "Urlaubs- und Weihnachtsgeld gibt es, wenn Kollektivvertrag oder Vertrag sie vorsehen. Wie viel, steht dort – nicht raten und nicht das ganze Jahr fest damit planen.",
+    "Das 13. Gehalt ist das Trinkgeld."
+   ],
+   "correct": null,
+   "source": "neu (Entwurf)",
+   "onCorrect": {
+    "type": "move",
+    "steps": 2
+   },
+   "onWrong": {
+    "type": "none"
+   },
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "F62",
+   "nr": 62,
+   "title": "Fragekarte 62",
+   "question": "Du vergleichst zwei Jobangebote. Eines nennt nur das Brutto.\nWas machst du?",
+   "answers": [
+    "Du vergleichst die Bruttobeträge und ignorierst Abzüge, Sonderzahlungen und Arbeitszeit.",
+    "Du fragst nach Netto als Richtwert, nach Sonderzahlungen und nach der Arbeitszeit. Verbindlich ist am Ende der Lohnzettel, nicht eine Schätzung.",
+    "Du nimmst das Angebot mit der größeren Zahl, ohne nachzufragen."
+   ],
+   "correct": null,
+   "source": "neu (Entwurf)",
+   "onCorrect": {
+    "type": "move",
+    "steps": 2
+   },
+   "onWrong": {
+    "type": "none"
+   },
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "F63",
+   "nr": 63,
+   "title": "Fragekarte 63",
+   "question": "Jemand aus dem Chat will „nur kurz“ dein Konto und eine Tan benutzen.\nWas tust du?",
+   "answers": [
+    "Du gibst die Daten weiter. Die Person hat ein nettes Profilbild.",
+    "Du lehnst ab. Konto, Passwort und Tan gehören nur dir. Im Zweifel fragst du die Bank oder eine Beratungsstelle, nicht den Chat.",
+    "Du schickst ein Foto deiner Bankkarte, aber ohne den Namen."
+   ],
+   "correct": null,
+   "source": "neu (Entwurf)",
+   "onCorrect": {
+    "type": "move",
+    "steps": 2
+   },
+   "onWrong": {
+    "type": "none"
+   },
+   "tags": [
+    "finanzen"
+   ]
   }
  ],
  "action": [
@@ -2045,6 +2348,200 @@
    "image": "/assets/cards/aktion_50.png",
    "tags": [
     "team"
+   ]
+  },
+  {
+   "id": "A51",
+   "nr": 51,
+   "title": "Aktionskarte 51",
+   "text": "Du hebst deinen Lohnzettel auf und vergleichst Brutto und Netto. Ab jetzt planst du mit dem Betrag, der wirklich auf dem Konto ankommt.",
+   "effectLabel": "1 Feld vor!",
+   "effect": {
+    "type": "move",
+    "steps": 1
+   },
+   "source": "neu (Entwurf)",
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "A52",
+   "nr": 52,
+   "title": "Aktionskarte 52",
+   "text": "Du rechnest den ganzen Monat mit dem Brutto, als wäre es schon dein Geld. Vor dem nächsten Lohn ist das Konto leer.",
+   "effectLabel": "2 Felder zurück!",
+   "effect": {
+    "type": "move",
+    "steps": -2
+   },
+   "source": "neu (Entwurf)",
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "A53",
+   "nr": 53,
+   "title": "Aktionskarte 53",
+   "text": "Du lässt dir in der Lohnverrechnung erklären, welche Abzüge Pflicht sind. Sozialversicherung und Lohnsteuer stehen klar auf dem Zettel.",
+   "effectLabel": "1 Feld vor!",
+   "effect": {
+    "type": "move",
+    "steps": 1
+   },
+   "source": "neu (Entwurf)",
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "A54",
+   "nr": 54,
+   "title": "Aktionskarte 54",
+   "text": "Du eröffnest ein Girokonto auf deinen Namen. Der Lohn kommt ab jetzt nachvollziehbar bei dir an.",
+   "effectLabel": "1 Feld vor!",
+   "effect": {
+    "type": "move",
+    "steps": 1
+   },
+   "source": "neu (Entwurf)",
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "A55",
+   "nr": 55,
+   "title": "Aktionskarte 55",
+   "text": "Du schreibst ein einfaches Monatsbudget: Miete, Energie und Fahrt zuerst, der Rest danach. Die Fixkosten sind gedeckt.",
+   "effectLabel": "2 Felder vor!",
+   "effect": {
+    "type": "move",
+    "steps": 2
+   },
+   "source": "neu (Entwurf)",
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "A56",
+   "nr": 56,
+   "title": "Aktionskarte 56",
+   "text": "Du kaufst auf Raten, weil die einzelne Rate klein wirkt. Die Zinsen hast du nicht gelesen. Zurückzahlen dauert länger als gedacht.",
+   "effectLabel": "2 Felder zurück!",
+   "effect": {
+    "type": "move",
+    "steps": -2
+   },
+   "source": "neu (Entwurf)",
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "A57",
+   "nr": 57,
+   "title": "Aktionskarte 57",
+   "text": "Vor einem Kredit vergleichst du den effektiven Jahreszins und die Gesamtsumme, nicht nur die Monatsrate. Du unterschreibst nur, was du tragen kannst.",
+   "effectLabel": "1 Feld vor!",
+   "effect": {
+    "type": "move",
+    "steps": 1
+   },
+   "source": "neu (Entwurf)",
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "A58",
+   "nr": 58,
+   "title": "Aktionskarte 58",
+   "text": "Die Schulden werden dir zu viel. Du gehst zur kostenlosen Schuldenberatung, öffnest die Mahnungen und nimmst vorerst keine neuen Schulden auf.",
+   "effectLabel": "2 Felder vor!",
+   "effect": {
+    "type": "move",
+    "steps": 2
+   },
+   "source": "neu (Entwurf)",
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "A59",
+   "nr": 59,
+   "title": "Aktionskarte 59",
+   "text": "Du lässt Mahnungen ungeöffnet in der Schublade. Aus einer Rechnung werden Mahnkosten.",
+   "effectLabel": "1 Feld zurück!",
+   "effect": {
+    "type": "move",
+    "steps": -1
+   },
+   "source": "neu (Entwurf)",
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "A60",
+   "nr": 60,
+   "title": "Aktionskarte 60",
+   "text": "Direkt nach dem Gehaltseingang legst du einen kleinen Betrag zur Seite. So wächst ein Polster, ohne dass du am Monatsende auf Reste hoffst.",
+   "effectLabel": "1 Feld vor!",
+   "effect": {
+    "type": "move",
+    "steps": 1
+   },
+   "source": "neu (Entwurf)",
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "A61",
+   "nr": 61,
+   "title": "Aktionskarte 61",
+   "text": "Du liest nach, welche Versicherung du wirklich brauchst. Für ein angemeldetes Auto ist die Haftpflicht Pflicht, eine Haushaltsversicherung prüfst du extra, statt alles ungefragt abzuschließen.",
+   "effectLabel": "1 Feld vor!",
+   "effect": {
+    "type": "move",
+    "steps": 1
+   },
+   "source": "neu (Entwurf)",
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "A62",
+   "nr": 62,
+   "title": "Aktionskarte 62",
+   "text": "Du lässt den Lohnzettel bei der Arbeiterkammer prüfen. Es wurde zu wenig ausgezahlt. Die Firma bessert nach.",
+   "effectLabel": "2 Felder vor!",
+   "effect": {
+    "type": "move",
+    "steps": 2
+   },
+   "source": "neu (Entwurf)",
+   "tags": [
+    "finanzen"
+   ]
+  },
+  {
+   "id": "A63",
+   "nr": 63,
+   "title": "Aktionskarte 63",
+   "text": "Du fragst nach Urlaubs- und Weihnachtsgeld, bevor du den Job zusagst. Was Kollektivvertrag oder Vertrag hergeben, schreibst du dir auf, statt fest mit einem 13. und 14. Gehalt zu rechnen.",
+   "effectLabel": "Noch einmal würfeln!",
+   "effect": {
+    "type": "extraTurn"
+   },
+   "source": "neu (Entwurf)",
+   "tags": [
+    "finanzen"
    ]
   }
  ]

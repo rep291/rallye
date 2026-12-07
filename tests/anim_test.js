@@ -66,7 +66,7 @@ const errors = [];
       else await host.click(`#ov .judgebar button[data-delta="${Math.floor(Math.random() * 11) - 5}"]`).catch(() => {});
       await sleep(300); continue;
     }
-    if (pd && pd.type === 'action' && pd.playerId && !cardShot) { const i = S.players.findIndex(p => p.id === pd.playerId); await sleep(300); await phones[i].screenshot({ path: OUT + '29_handy_karte_gross.png' }); cardShot = true; }
+    if (pd && pd.type === 'action') { if (pd.playerId && !cardShot) { const i = S.players.findIndex(p => p.id === pd.playerId); await sleep(300); await phones[i].screenshot({ path: OUT + '29_handy_karte_gross.png' }); cardShot = true; } await host.click('#ov button.weiter').catch(() => {}); await sleep(200); continue; }
     if (!pd && !S.busy) { const btn = await phones[S.turn].$('#rollBtn:not([disabled])'); if (btn) { await btn.click().catch(() => {}); rolls++; await sleep(400); continue; } }
     await sleep(250);
   }

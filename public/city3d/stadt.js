@@ -27404,6 +27404,10 @@ void main() {
     let last = performance.now();
     let slideSeq = "";
     let shot = null;
+    let overview = false;
+    const overviewPan = { x: 0, z: 0 };
+    let overviewZoom = 1;
+    const OV_GAP = 12;
     const loader = createLoader();
     const catalog = { scaleToHeight: 1.58, clips: { idle: ["idle"], walk: ["walk"], sit: ["sitidle"], cheer: ["victory"] } };
     const camPos = new Vector3(8, 16, 22);
@@ -27426,7 +27430,89 @@ void main() {
     function contentOf(z) {
       return pages[z].userData.content;
     }
+    function spreadPages(on) {
+      for (const z of [1, 2, 3, 4]) {
+        const col = z % 2 === 0 ? 1 : 0;
+        const row = z > 2 ? 1 : 0;
+        const ox = on ? col * (PAGE.w + OV_GAP) : 0;
+        const oz = on ? row * (PAGE.d + OV_GAP) : 0;
+        pages[z].position.set(PAGE.w / 2 + ox, 0, PAGE.d + oz);
+        if (on) { pages[z].rotation.x = 0; pages[z].visible = true; }
+      }
+    }
+    function setOverview(on) {
+      overview = !!on;
+      flip = null;
+      overviewPan.x = 0;
+      overviewPan.z = 0;
+      overviewZoom = 1;
+      if (overview) {
+        spreadPages(true);
+        scene.fog.near = 160;
+        scene.fog.far = 560;
+        camera.far = 800;
+      } else {
+        spreadPages(false);
+        scene.fog.near = 70;
+        scene.fog.far = 150;
+        camera.far = 180;
+        const pawn = followPawn();
+        showOnly(pawn ? zoneOf(pawn.target != null ? pawn.target : pawn.index) : active);
+      }
+      camera.updateProjectionMatrix();
+      canvas.dataset.overview = overview ? "1" : "0";
+      canvas.style.cursor = overview ? "grab" : "";
+      canvas.style.touchAction = overview ? "none" : "";
+      if (opts.onOverview) opts.onOverview(overview);
+    }
+    function bindOverviewInput() {
+      const pts = new Map();
+      let drag = null;
+      let pinch = 0;
+      canvas.addEventListener("pointerdown", (e) => {
+        if (!overview || e.button > 0) return;
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts.size === 1) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, px: overviewPan.x, pz: overviewPan.z };
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!overview || !pts.has(e.pointerId)) return;
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts.size >= 2) {
+          const arr = [...pts.values()];
+          const d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) || 1;
+          if (pinch) overviewZoom = Math.max(0.65, Math.min(2.8, overviewZoom * (d / pinch)));
+          pinch = d;
+          drag = null;
+          return;
+        }
+        if (!drag || e.pointerId !== drag.id) return;
+        const rect = canvas.getBoundingClientRect();
+        const span = (PAGE.w * 2 + OV_GAP) / overviewZoom;
+        const dx = (e.clientX - drag.x) / Math.max(1, rect.width);
+        const dy = (e.clientY - drag.y) / Math.max(1, rect.height);
+        const limitX = span * 0.55;
+        const limitZ = (PAGE.d * 2 + OV_GAP) / overviewZoom * 0.55;
+        overviewPan.x = Math.max(-limitX, Math.min(limitX, drag.px - dx * span));
+        overviewPan.z = Math.max(-limitZ, Math.min(limitZ, drag.pz - dy * span * 0.85));
+        canvas.style.cursor = "grabbing";
+      });
+      const end = (e) => {
+        pts.delete(e.pointerId);
+        if (drag && e.pointerId === drag.id) drag = null;
+        if (pts.size < 2) pinch = 0;
+        if (overview) canvas.style.cursor = "grab";
+      };
+      canvas.addEventListener("pointerup", end);
+      canvas.addEventListener("pointercancel", end);
+      canvas.addEventListener("wheel", (e) => {
+        if (!overview) return;
+        e.preventDefault();
+        overviewZoom = Math.max(0.65, Math.min(2.8, overviewZoom * Math.exp(-e.deltaY * 0.0011)));
+      }, { passive: false });
+    }
     function showOnly(z) {
+      if (overview) { spreadPages(true); active = z; return; }
       const changed = active !== z;
       for (const k of [1, 2, 3, 4]) pages[k].visible = k === z;
       active = z;
@@ -27593,9 +27679,9 @@ void main() {
         pawn.visual.root.position.copy(pawn.pos);
         pawn.visual.root.rotation.y = pawn.yaw;
         const away = zoneOf(pawn.target) !== active && pawn !== focus;
-        pawn.visual.root.visible = !away && pawn.zone === active;
+        pawn.visual.root.visible = overview || (!away && pawn.zone === active);
       }
-      if (focus && focus.zone !== active && !flip) beginFlip(focus.zone);
+      if (!overview && focus && focus.zone !== active && !flip) beginFlip(focus.zone);
     }
     function stepFree(pawn, dt, now) {
       if (pawn.hop) {
@@ -27623,8 +27709,8 @@ void main() {
         startHop(pawn, pawn.index, n, true);
       } else if (zoneOf(pawn.target) !== zoneOf(pawn.index)) {
         const tz = zoneOf(pawn.target);
-        if (pawn === followPawn() && !flip && active !== tz) beginFlip(tz);
-        else if (!flip && (pawn !== followPawn() || active === tz)) {
+        if (!overview && pawn === followPawn() && !flip && active !== tz) beginFlip(tz);
+        else if (overview || (!flip && (pawn !== followPawn() || active === tz))) {
           const f = localPoint(pawn.target);
           pawn.index = f.id;
           pawn.pos.set(f.lx, TILE_Y, f.lz);
@@ -27752,7 +27838,7 @@ void main() {
       if (zoneOf(from) !== zoneOf(to)) beginFlip(zoneOf(to));
     }
     function beginFlip(to) {
-      if (!to || to === active || flip) return;
+      if (overview || !to || to === active || flip) return;
       flip = { from: active, to, t: 0 };
       pages[to].visible = true;
       pages[to].rotation.x = 0;
@@ -27997,6 +28083,21 @@ void main() {
         camera.lookAt(lookPos);
         return;
       }
+      if (overview) {
+        const spanX = PAGE.w * 2 + OV_GAP;
+        const spanZ = PAGE.d * 2 + OV_GAP;
+        const cx = spanX / 2 + overviewPan.x;
+        const cz = spanZ / 2 + overviewPan.z;
+        const dist = 96 / overviewZoom;
+        _desired.set(cx - spanX * 0.02, dist, cz + dist * 0.72);
+        _look.set(cx, 0.2, cz - spanZ * 0.04);
+        const k = 1 - Math.exp(-dt * 3.4);
+        camPos.lerp(_desired, k);
+        lookPos.lerp(_look, k);
+        camera.position.copy(camPos);
+        camera.lookAt(lookPos);
+        return;
+      }
       const pawn = followPawn();
       if (flip) {
         _desired.set(PAGE.w / 2, 26, 32);
@@ -28023,6 +28124,7 @@ void main() {
       camera.lookAt(lookPos);
     }
     function stepPins() {
+      if (overview) { for (const pin of pins) pin.visible = false; return; }
       const focus = followPawn();
       const others = [];
       for (const pawn of players.values()) if (zoneOf(pawn.target) !== active && pawn !== focus) others.push(pawn);
@@ -28180,6 +28282,7 @@ void main() {
       const f = pawn ? localPoint(pawn.index) : null;
       const shop = f && f.building && layout.buildings.find((b) => b.id === f.building);
       if (opts.onHud) {
+        if (overview) { opts.onHud({ title: "Gesamtansicht", sub: "Alle Zonen · Ziehen verschiebt, Mausrad zoomt" }); return; }
         opts.onHud({
           title: flip ? "Umbl\xE4ttern" : ZONE_NAME[active] || "Stadt",
           sub: f ? `${f.label} \xB7 ${TYPE_DE[f.type3d] || ""}${shop ? " \xB7 " + shop.name : ""}${pawn.mode === "cell" ? " \xB7 Zelle" : ""}` : "Warte auf die Runde"
@@ -28275,6 +28378,7 @@ void main() {
       showOnly(active);
       applyTier();
     }
+    bindOverviewInput();
     return {
       update(s) {
         state = s || state;
@@ -28311,6 +28415,8 @@ void main() {
       setBoard(next) {
         rebuild(next);
       },
+      setOverview,
+      overview: () => overview,
       ready,
       stats() {
         return {

@@ -34,6 +34,12 @@ function setMode(m) { joinMode = m; err = ''; render(true); }
 function pickF(f) { pickFig = f; render(true); }
 function colorBtns() { return S.freeColors.map(c => `<button style="background:${c}" class="${c === pickColor ? 'sel' : ''}" onclick="pickColor='${c}';render(true)"></button>`).join(''); }
 function voteDist(pd) { const c = pd.groupCounts; if (!c) return ''; const tot = c.reduce((a, b) => a + b, 0); return `<div class="votedist">${c.map((n, i) => `<div class="vdrow ${i === pd.answer ? 'mine' : ''}"><b>${String.fromCharCode(97 + i)})</b><span class="vdbar"><i style="width:${tot ? Math.round(n / tot * 100) : 0}%"></i></span><span>${n}</span></div>`).join('')}</div>`; }
+function feldKurz(pos) { return pos === 0 ? 'START' : pos === S.last ? 'ZIEL' : 'Feld ' + pos; }
+function miniRank() {
+  const R = S.ranking || []; if (!R.length) return '';
+  const meR = R.find(r => r.id === myId), top = R.slice(0, 3);
+  return `<div class="minirank"><div class="mr-me">Dein Platz: <b>${meR ? meR.place + '.' : '–'}</b>${meR ? ' · ' + feldKurz(meR.pos) : ''}</div><div class="mr-top">${top.map(r => `<span class="${r.id === myId ? 'me' : ''}">${r.place}. ${esc(r.name)}</span>`).join('')}</div></div>`;
+}
 function render(force) {
   if (needRoom) { if ($('roomIn')) { $('roomErr').textContent = roomErr; return; } $('app').innerHTML = `<h1>BERUFE-RALLYE</h1><div class="roomform"><div class="hint">Scanne den QR-Code am Beamer oder gib den Raumcode ein:</div><input id="roomIn" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button class="ok" style="font-size:22px;padding:16px" onclick="enterCode()">Weiter</button><div class="err" id="roomErr">${esc(roomErr)}</div></div>`; $('roomIn').onkeydown = e => { if (e.key === 'Enter') enterCode(); }; return; }
   if (!S || !S.room) return; const figScroll = $('figBox') ? $('figBox').scrollTop : 0; try { render2(force); } finally { if ($('figBox')) $('figBox').scrollTop = figScroll; }
@@ -84,10 +90,10 @@ function render2(force) { const app = $('app'); const me = S.players.find(p => p
     const who = S.players.find(x => x.id === pd.playerId);
     body = `<div class="status">${pd.kind === 'rutsche' ? '↩' : pd.kind === 'zuhoch' ? '🎯' : '🚓'} <b>${esc(who && who.name)}</b><br>${esc(pd.text)}</div>`;
   } else if (pd && pd.type === 'action' && pd.playerId === myId) {
-    body = `<div class="hint">Deine Aktionskarte:</div><div class="phonecard">${Fragekarte.htmlAction(pd.card)}</div>`;
+    body = `<div class="hint">Deine Aktionskarte – lies in Ruhe, dann auf Weiter.</div><div class="phonecard">${Fragekarte.htmlAction(pd.card)}</div>${pd.canContinue ? `<button class="ok weiter" onclick="sock.emit('action:continue')">Weiter</button>` : `<div class="hint">${S.paused ? 'Pause. Die Spielleitung kann auf Weiter drücken.' : 'Die Spielleitung kann auch auf Weiter drücken.'}</div>`}`;
   } else if (pd) {
     const p = S.players.find(x => x.id === pd.playerId);
-    body = `<div class="status">${pd.type === 'action' ? '📋 Aktionskarte' : '❓ Fragekarte'} für <b>${esc(p && p.name)}</b> – schau auf den Beamer.${pd.type === 'action' ? `<br>${esc(pd.card.text)}<br><b>${esc(pd.card.effectLabel)}</b>` : ''}</div>`;
+    body = `<div class="status">${pd.type === 'action' ? '📋 Aktionskarte' : '❓ Fragekarte'} für <b>${esc(p && p.name)}</b> – schau auf den Beamer.${pd.type === 'action' ? `<br>${esc(pd.card.text)}<br><b>${esc(pd.card.effectLabel)}</b><br>Weiter drückt ${esc(p && p.name)} oder die Spielleitung.` : ''}</div>`;
   } else if (S.paused && S.phase === 'playing') {
     body = `<div class="status" style="text-align:center;font-size:24px">⏸ Pause – die Spielleitung hat das Spiel angehalten.</div>`;
   } else if (myTurn && Date.now() < rollingUntil) {
@@ -98,7 +104,7 @@ function render2(force) { const app = $('app'); const me = S.players.find(p => p
     body = `<div class="status">${esc(cur && cur.name)} ist dran …${me.skip ? '<br>⏸ Du setzt nächste Runde aus.' : ''}</div>`;
   }
   const lr = S.lastRoll && S.lastRoll.playerId === myId && Date.now() >= rollingUntil && S.phase === 'playing' ? `<div class="status" style="display:flex;align-items:center">${Effekte.dice(S.lastRoll.value)} Dein letzter Wurf: <b style="margin-left:6px">${S.lastRoll.value}</b></div>` : '';
-  app.innerHTML = `<div class="me">${Figuren.icon(me.figure, me.color, 34)}${me.isTeam ? `👥 ${esc(me.name)} <small>(${esc(memberName)})</small>` : esc(me.name) + (me.team ? ` <small>(${esc(me.team)})</small>` : '')}<span style="margin-left:auto">${me.pos === 0 ? 'START' : me.pos === S.last ? 'ZIEL' : 'Feld ' + me.pos}</span></div>${me.jail && !myTurn ? '<div class="hint">🚓 Finanzpolizei – im nächsten Zug eine ' + S.need + ' würfeln.</div>' : ''}${body}${lr}
+  app.innerHTML = `<div class="me">${Figuren.icon(me.figure, me.color, 34)}${me.isTeam ? `👥 ${esc(me.name)} <small>(${esc(memberName)})</small>` : esc(me.name) + (me.team ? ` <small>(${esc(me.team)})</small>` : '')}<span style="margin-left:auto">${me.pos === 0 ? 'START' : me.pos === S.last ? 'ZIEL' : 'Feld ' + me.pos}</span></div>${miniRank()}${me.jail && !myTurn ? '<div class="hint">🚓 Finanzpolizei – im nächsten Zug eine ' + S.need + ' würfeln.</div>' : ''}${body}${lr}
    ${S.phase === 'lobby' ? `<button class="ghost" onclick="sock.emit('leave');localStorage.removeItem(tokKey());myId=null">Verlassen</button>` : ''}`;
 }
 // Bildschirm anlassen, solange die Seite offen ist (sofern das Handy es kann)
